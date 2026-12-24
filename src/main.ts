@@ -169,7 +169,7 @@ function livePage() {
     catch (e) {
       ear?.abandon(); stopAll(); call = null; run(false); hint()
       const n = (e as Error).name
-      toast(n === 'NotAllowedError' ? 'I need the microphone. Allow it when the browser asks, then press Start.' : n === 'NotFoundError' ? 'No microphone found. Plug one in and press Start.' : (e as Error).message, undefined, true)
+      toast(n === 'NotAllowedError' ? (inApp ? 'I need the microphone. Turn on Sales Coach in System Settings, Privacy & Security, Microphone, then press Start.' : 'I need the microphone. Allow it for this site (the icon in the address bar), then press Start. On a Mac, also check System Settings, Privacy & Security, Microphone.') : n === 'NotFoundError' ? 'No microphone found. Plug one in and press Start.' : (e as Error).message, undefined, true)
     } finally { busy = false; start.disabled = false }
   }
   function intro() {
