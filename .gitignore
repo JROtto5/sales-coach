@@ -8,3 +8,7 @@ public/ort/
 .prove.mjs
 .ws.mjs
 .ws2.mjs
+.ws3.mjs
+.fake.mjs
+.ws*.mjs
+.tab.mjs

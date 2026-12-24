@@ -30,7 +30,7 @@ export class Listener {
     if (this.shareSound) this.engine = 'private'          // only the on-device engine can hear two lines at once
     let shared: MediaStream | undefined
     if (this.shareSound) {
-      shared = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } as MediaTrackConstraints })
+      shared = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: 'exclude', systemAudio: 'include' } as DisplayMediaStreamOptions)
       this.streams.push(shared)
       if (!shared.getAudioTracks().length) { this.release(); throw new Error('No sound was shared. Pick the tab with the call and turn on “Also share tab audio”.') }
     }
@@ -86,20 +86,23 @@ export class Listener {
   }
 
   private browser() {
-    const r = this.rec = new Rec(); let from = -1, seen = 0, started = performance.now(), id = 0
+    const r = this.rec = new Rec(), count = (t: string) => t.split(/\s+/).length; let best = '', from = -1, seen = 0, started = performance.now(), id = 0
     r.lang = 'en-US'; r.continuous = true; r.interimResults = true
     const base = `b${Date.now()}-`
     r.onresult = (e: any) => {
       let soft = ''
       for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i], text = res[0].transcript.trim(); if (!text) continue
+        const res = e.results[i]; let text: string = res[0].transcript.trim(); if (!text) continue
         if (from < 0) from = Math.max(0, this.now() - .6)
         if (!res.isFinal) { soft += (soft ? ' ' : '') + text; seen = this.now(); continue }
+        // Now and then the final text loses most of a sentence that was already on screen. Keep the fuller one.
+        if (i === e.results.length - 1 && count(text) < count(best) * .6) text = best
         const end = Math.max(from + .4, seen > from ? seen : this.now() - .3), key = base + id++
         this.hooks.heard({ key, who: this.manual ?? this.guess, text: text[0].toUpperCase() + text.slice(1), start: from, end, final: true })
         if (this.manual === null) this.askWho(key, from, end)
-        from = -1; soft = ''
+        from = -1; soft = ''; best = ''
       }
+      if (count(soft) > count(best) || (soft && !best)) best = soft
       if (soft) this.hooks.heard({ key: base + id, who: this.manual ?? this.guess, text: soft, start: from, end: this.now(), final: false })
     }
     r.onerror = (e: any) => {
