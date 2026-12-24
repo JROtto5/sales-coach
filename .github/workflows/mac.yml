@@ -38,7 +38,9 @@ jobs:
           o=wave.open('call.wav','wb'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(48000)
           for f in 'abab':
               w=wave.open(f+'.wav'); o.writeframes(w.readframes(w.getnframes())+bytes(96000))
-          o.writeframes(bytes(480000)); o.close()"
+          o.writeframes(bytes(480000)); o.close()
+          import array
+          w=wave.open('call.wav'); a=array.array('h',w.readframes(w.getnframes())); print('test sound:', round(len(a)/48000,1), 's, peak', max(map(abs,a)))"
           # Nobody can click the microphone question on this throwaway test machine, so answer it ahead of time. Test only: real Macs still ask.
           for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
             sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES ('kTCCServiceMicrophone','com.jrotto5.salescoach',0,2,4,1,'UNUSED',0);" || true
