@@ -168,7 +168,7 @@ export class Listener {
     if (this.engine === 'private' || this.off) return
     this.tried.add('browser')
     if (this.tried.has('private')) return this.hooks.fail(neither)
-    if (!this.streams.length) return this.hooks.fail('This browser’s speech service did not answer. Check your connection, or pick “On this computer”.')
+    if (!this.streams.length) return this.hooks.fail('This browser’s speech service did not answer. Check your connection, or pick “Most accurate (this computer)”.')
     this.engine = 'private'; this.hooks.engine('private')
     try { this.rec?.abort() } catch { /* already gone */ }
     this.worker?.terminate(); this.boot(false); this.base = (this.n - this.ring.length) * 512 / 16000

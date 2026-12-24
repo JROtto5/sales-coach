@@ -85,7 +85,7 @@ function livePage() {
   const you = h('button', { onclick: () => pick('you') }, 'You'), them = h('button', { onclick: () => pick('them') }, 'Them'), auto = h('button', { onclick: () => pick(null) }, 'Auto')
   const whoRow = h('div.seg.who', { role: 'group', 'aria-label': 'Who is talking' }, auto, you, them)
   const swap = h('button.quiet.swap', { title: 'Use this if You and Them are the wrong way round', onclick: () => { ear?.swap(); call?.turns.forEach(t => t.who = t.who === 'you' ? 'them' : 'you'); draw(true); paint() } }, 'Swap names')
-  const eng = h('select', { id: 'engine', onchange: () => { engine = eng.value as Engine; store.set('sc-engine', engine); hint() } }, hasBrowserSpeech && h('option', { value: 'browser' }, 'Browser speech (fast start)'), h('option', { value: 'private' }, 'On this computer (private)')) as HTMLSelectElement
+  const eng = h('select', { id: 'engine', onchange: () => { engine = eng.value as Engine; store.set('sc-engine', engine); hint() } }, h('option', { value: 'private' }, 'Most accurate (this computer)'), hasBrowserSpeech && h('option', { value: 'browser' }, 'Quick start (browser)')) as HTMLSelectElement
   eng.value = engine
   const shareBox = h('input', { type: 'checkbox', onchange: () => { share = shareBox.checked; eng.disabled = share; eng.value = share ? 'private' : engine; hint() } }) as HTMLInputElement
   const setup = h('div.setup', {}, h('label.pick', { for: 'engine' }, h('span', {}, 'Listen with'), eng), canShareSound && h('label.check', {}, shareBox, inApp ? 'Also hear the call from this Mac' : 'Also hear a call in another tab'))
