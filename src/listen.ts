@@ -180,7 +180,10 @@ export class Listener {
   async stop() {
     this.off = true
     if (this.engine === 'browser' && this.rec) await new Promise<void>(ok => { this.rec.onend = () => ok(); setTimeout(ok, 1500); try { this.rec.stop() } catch { ok() } })
-    else if (this.worker) await new Promise<void>(ok => { this.stopped = ok; setTimeout(ok, 90000); this.send({ t: 'stop' }) })   // waits for the model if it is still arriving
+    else if (this.worker) await new Promise<void>(ok => {          // waits for the model if it is still arriving
+      let secs = 0; const limit = setInterval(() => { if (this.ready && ++secs >= 90) done() }, 1000), done = () => { clearInterval(limit); ok() }
+      this.stopped = done; this.send({ t: 'stop' })
+    })
     if (this.engine === 'browser' && this.worker) await new Promise(r => setTimeout(r, 700))   // the last voice label
     this.release()
   }
