@@ -2,8 +2,7 @@ name: Mac app
 on:
   workflow_dispatch:
     inputs: { runner: { default: macos-latest, description: Which Mac to use } }
-  push: { tags: ['mac-v*'] }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   build:
     runs-on: ${{ inputs.runner || 'macos-latest' }}
@@ -51,7 +50,3 @@ jobs:
         with: { name: mac-proof, path: desktop/mac-*.png }
       - uses: actions/upload-artifact@v4
         with: { name: mac-zips, path: desktop/out/*.zip, compression-level: 0 }
-      - name: Release
-        if: startsWith(github.ref, 'refs/tags/')
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh release create "$GITHUB_REF_NAME" out/*.zip --title "Sales Coach for Mac" --notes-file NOTES.md
