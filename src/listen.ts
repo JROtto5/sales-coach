@@ -31,7 +31,12 @@ export class Listener {
     if (this.shareSound) this.engine = 'private'          // only the on-device engine can hear two lines at once
     let shared: MediaStream | undefined
     if (this.shareSound) {
-      shared = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: 'exclude', systemAudio: 'include' } as DisplayMediaStreamOptions)
+      shared = await navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'browser' }, audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, selfBrowserSurface: 'exclude', systemAudio: 'include' } as DisplayMediaStreamOptions).catch((e: Error) => {
+        // Closing the share window looks like a blocked microphone to the browser, so say what really happened.
+        if (inApp) throw new Error('I could not hear this Mac’s sound. In System Settings, Privacy & Security, let Sales Coach record the screen and system audio, or untick the box.')
+        if (e.name === 'NotAllowedError') throw new Error('No tab was shared. Press Start again, pick the tab with your call and leave “Also share tab audio” on. Or untick the box.')
+        throw e
+      })
       this.streams.push(shared)
       if (!shared.getAudioTracks().length) { this.release(); throw new Error('No sound was shared. Pick the tab with the call and turn on “Also share tab audio”.') }
     }

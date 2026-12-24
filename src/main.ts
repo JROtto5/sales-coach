@@ -86,12 +86,13 @@ function livePage() {
   const swap = h('button.quiet.swap', { title: 'Use this if You and Them are the wrong way round', onclick: () => { ear?.swap(); call?.turns.forEach(t => t.who = t.who === 'you' ? 'them' : 'you'); draw(true); paint() } }, 'Swap names')
   const eng = h('select', { id: 'engine', onchange: () => { engine = eng.value as Engine; store.set('sc-engine', engine); hint() } }, hasBrowserSpeech && h('option', { value: 'browser' }, 'Browser speech (fast start)'), h('option', { value: 'private' }, 'On this computer (private)')) as HTMLSelectElement
   eng.value = engine
-  const shareBox = h('input', { type: 'checkbox', onchange: () => { share = shareBox.checked; eng.disabled = share; hint() } }) as HTMLInputElement
+  const shareBox = h('input', { type: 'checkbox', onchange: () => { share = shareBox.checked; eng.disabled = share; eng.value = share ? 'private' : engine; hint() } }) as HTMLInputElement
   const setup = h('div.setup', {}, h('label.pick', { for: 'engine' }, h('span', {}, 'Listen with'), eng), canShareSound && h('label.check', {}, shareBox, inApp ? 'Also hear the call from this Mac' : 'Also hear a call in another tab'))
   const card = h('section.now.lit', { 'aria-live': 'polite' }), stats = h('section.panel.stats'), signals = h('section.panel.signals'), earlier = h('section.earlier')
 
   function hint() {
-    note.textContent = share ? 'You are the microphone. They are the shared sound. Wear a headset for the cleanest split.'
+    note.textContent = share && inApp ? 'You are the microphone. They are the sound your Mac plays. Wear a headset for the cleanest split.'
+      : share ? 'Press Start, then pick the tab with your call and leave “Also share tab audio” on. Wear a headset for the cleanest split.'
       : engine === 'browser' ? 'Your browser’s maker (Google, Apple or Microsoft) turns the sound into text.' : 'Sound stays on this computer. The first start downloads about 75 MB.'
   }
   function pick(w: Who | null) {
