@@ -10,6 +10,7 @@ export interface Heard { key: string; who: Who; text: string; start: number; end
 export interface Hooks {
   heard(h: Heard): void; drop(key: string): void; relabel(key: string, who: Who): void
   level(v: number): void; status(s: string): void; engine(e: Engine): void; fail(message: string): void
+  switched(message: string): void
 }
 const Rec = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition
 export const phone = matchMedia('(hover: none) and (pointer: coarse)').matches
@@ -17,11 +18,14 @@ export const inApp = navigator.userAgent.includes('SalesCoachMac')
 export const hasBrowserSpeech = !!Rec && !inApp
 export const canShareSound = !!navigator.mediaDevices?.getDisplayMedia && !phone
 const online = () => navigator.onLine
+const neither = 'Neither way of writing down words is working. Check your connection, then press Start again.'
 
 export class Listener {
   private ctx?: AudioContext; private streams: MediaStream[] = []; private worker?: Worker; private rec?: any
   private t0 = 0; private off = false; private stopped?: () => void; private ring: Float32Array[] = []; private n = 0
   private base = 0; private ready = false; private pending: any[] = []
+  private tried = new Set<Engine>(); private stall = 0      // ways of listening that have failed, and the download watch
+  lost = false                                              // the speech model failed as the call was ending
   manual: Who | null = null
   engine: Engine
   private hooks: Hooks; private shareSound: boolean
@@ -61,7 +65,7 @@ export class Listener {
       if (this.off) return
       if (src === 'mic') { this.hooks.level(Math.sqrt(data.reduce((s, x) => s + x * x, 0) / data.length)); this.n++ }
       if (this.engine === 'private') this.send({ t: 'audio', src, pcm: data })
-      else { this.ring.push(data); if (this.ring.length > 950) this.ring.shift() }   // last 30 seconds, only to tell voices apart
+      else if (src === 'mic') { this.ring.push(data); if (this.ring.length > 950) this.ring.shift() }   // last 30 seconds, only to tell voices apart
     }
     this.ctx!.createMediaStreamSource(stream).connect(node)
   }
@@ -71,25 +75,46 @@ export class Listener {
   private boot(voiceOnly: boolean) {
     this.ready = false; this.pending = []
     const w = this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
+    // A download that stops moving counts as a model that cannot load.
+    const alive = () => { clearTimeout(this.stall); if (!voiceOnly) this.stall = window.setTimeout(() => { if (w === this.worker) this.broke(voiceOnly, 'nothing arrived for a minute') }, 60000) }
     if (!voiceOnly) this.hooks.status('Getting the speech model ready')
+    alive()
     w.onmessage = ({ data: m }) => {
       if (w !== this.worker) return
+      if (m.t === 'progress') alive()
       if (m.t === 'progress' && !voiceOnly) this.hooks.status(`Getting the speech model: ${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB, first time only`)
-      else if (m.t === 'ready') { this.ready = true; for (const p of this.pending) this.send(p); this.pending = []; if (!voiceOnly) this.hooks.status('') }
+      else if (m.t === 'ready') { clearTimeout(this.stall); this.ready = true; for (const p of this.pending) this.send(p); this.pending = []; if (!voiceOnly) this.hooks.status('') }
       else if (m.t === 'interim' || m.t === 'final') this.hooks.heard({ key: `p${m.key}`, who: this.manual ?? m.who, text: m.text, start: m.start + this.base, end: m.end + this.base, final: m.t === 'final' })
       else if (m.t === 'drop') this.hooks.drop(`p${m.key}`)
       else if (m.t === 'who') this.hooks.relabel(m.id, m.who)
       else if (m.t === 'stopped') this.stopped?.()
       else if (m.t === 'error') this.broke(voiceOnly, m.message)
     }
-    w.onerror = e => this.broke(voiceOnly, e.message)
+    w.onerror = e => { if (w === this.worker) this.broke(voiceOnly, e.message) }
     this.send({ t: 'split', on: this.shareSound }); this.send({ t: 'load', voiceOnly })
   }
   private broke(voiceOnly: boolean, detail: string) {
     console.warn('speech worker:', detail)
-    this.stopped?.()
+    clearTimeout(this.stall); this.stopped?.()
     if (voiceOnly) { this.worker?.terminate(); this.worker = undefined; this.hooks.status('I can’t tell the voices apart on this computer. Tap a name to change who spoke.') }
-    else this.hooks.fail(online() ? 'The speech model could not start on this computer. Try the browser engine.' : 'You are offline, and the speech model is not on this computer yet.')
+    else if (this.off) this.lost = true
+    else this.toBrowser()
+  }
+
+  /** The speech model here cannot load, or stopped working, so use the browser's speech service and say so. */
+  private toBrowser() {
+    this.tried.add('private')
+    if (!hasBrowserSpeech) return this.hooks.fail(online() ? 'The speech model could not start on this computer. Check your connection, then press Start again.' : 'You are offline, and the speech model is not on this computer yet.')
+    if (this.tried.has('browser')) return this.hooks.fail(neither)
+    this.worker?.terminate(); this.worker = undefined; this.ready = false; this.pending = []
+    this.engine = 'browser'
+    if (this.shareSound) this.streams.shift()?.getTracks().forEach(t => t.stop())      // the browser's service cannot hear the shared tab
+    // Phones give the microphone to one listener at a time, so let go of it first.
+    if (phone) { this.streams.forEach(s => s.getTracks().forEach(t => t.stop())); this.streams = []; this.ctx?.close().catch(() => {}); this.ctx = undefined; this.hooks.level(0) }
+    else this.boot(true)
+    this.hooks.status(''); this.hooks.engine('browser')
+    this.hooks.switched(`The speech model could not load, so your browser’s speech service is writing down the call instead.${this.shareSound ? ' It hears only your microphone, not the other tab.' : ''} Words said before this message were not written down.`)
+    try { this.browser() } catch { this.hooks.fail(neither) }
   }
 
   private browser() {
@@ -136,6 +161,8 @@ export class Listener {
   /** The browser's speech service said no (offline, blocked, or not built in), so use the one on this computer. */
   private toPrivate() {
     if (this.engine === 'private' || this.off) return
+    this.tried.add('browser')
+    if (this.tried.has('private')) return this.hooks.fail(neither)
     if (!this.streams.length) return this.hooks.fail('This browser’s speech service did not answer. Check your connection, or pick “On this computer”.')
     this.engine = 'private'; this.hooks.engine('private')
     try { this.rec?.abort() } catch { /* already gone */ }
@@ -152,6 +179,6 @@ export class Listener {
     if (this.engine === 'browser' && this.worker) await new Promise(r => setTimeout(r, 700))   // the last voice label
     this.release()
   }
-  private release() { this.off = true; this.streams.forEach(s => s.getTracks().forEach(t => t.stop())); this.ctx?.close().catch(() => {}); this.worker?.terminate(); this.worker = undefined; this.hooks.level(0) }
+  private release() { this.off = true; clearTimeout(this.stall); this.streams.forEach(s => s.getTracks().forEach(t => t.stop())); this.ctx?.close().catch(() => {}); this.worker?.terminate(); this.worker = undefined; this.hooks.level(0) }
   abandon() { try { this.rec?.abort() } catch { /* fine */ } this.release() }
 }

@@ -163,6 +163,7 @@ function livePage() {
       relabel: (k, w) => { const t = keys.get(k); if (t && ear?.manual === null) { t.who = w; draw(); paint() } },
       level: v => meter.style.transform = `scaleX(${Math.min(1, v * 9).toFixed(2)})`,
       status: s => note.textContent = s, engine: e => { if (call) call.engine = e; const tapOnly = phone && e === 'browser'; auto.hidden = tapOnly; pick(tapOnly ? 'you' : null); if (e === 'private' && engine === 'browser' && !share) toast('The browser’s speech service did not answer, so I am listening on this computer instead.') },
+      switched: m => { call?.soft.forEach(t => call!.turns.push(t)); call?.soft.clear(); draw(); toast(m, undefined, true) },   // keep the words already on screen
       fail: m => { ear?.abandon(); const had = call!.turns.length; if (had) finish(); else { stopAll(); call = null; run(false); hint() } toast(m, undefined, true) },
     })
     note.textContent = ''
@@ -181,8 +182,8 @@ function livePage() {
     if (sample) { const c = call; stopAll(); return result({ turns: c.turns, cards: c.cards, duration: base, startedAt: c.startedAt, engine: 'sample' }, false) }
     busy = true; start.disabled = true; note.textContent = 'Writing down the last words'
     const duration = elapsed(); clearInterval(tick); await ear?.stop(); keep()
-    const c = call; stopAll(); busy = false
-    if (!c.turns.length) { store.set('sc-draft', null); call = null; start.disabled = false; run(false); list.replaceChildren(); hint(); return toast('I did not hear any words. Check the microphone and try again.') }
+    const c = call, lost = ear?.lost; stopAll(); busy = false
+    if (!c.turns.length) { store.set('sc-draft', null); call = null; start.disabled = false; run(false); list.replaceChildren(); hint(); return toast(lost ? 'The speech model could not load, so this call was not written down. Press Start to try again.' : 'I did not hear any words. Check the microphone and try again.', undefined, lost) }
     result({ turns: c.turns.sort((a, b) => a.start - b.start), cards: c.cards, duration, startedAt: c.startedAt, engine: c.engine }, true)
   }
   async function playSample() {
