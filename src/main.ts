@@ -43,7 +43,14 @@ function themeButton() {
 }
 const mark = () => h('span.mark', {}, h('img', { src: '/icon.svg', alt: '', width: 28, height: 28 }), 'Sales Coach')
 function shell(active: 'live' | 'history', ...body: Kid[]) {
-  const tab = (id: 'live' | 'history', label: string) => h('a', { href: `#/${id === 'live' ? '' : id}`, 'aria-current': active === id ? 'page' : null }, label)
+  // "Live call" during a call stays put (it used to offer to throw the call away). After a call the address has not changed, so open the new page here.
+  const toLive = (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey) return
+    e.preventDefault()
+    if (document.body.classList.contains('oncall')) return
+    if (location.hash && location.hash !== '#/') location.hash = '#/'; else if ($app.querySelector('.report')) livePage()
+  }
+  const tab = (id: 'live' | 'history', label: string) => h('a', { href: `#/${id === 'live' ? '' : id}`, 'aria-current': active === id ? 'page' : null, onclick: id === 'live' ? toLive : null }, label)
   $app.replaceChildren(
     h('header.bar', {}, mark(), h('nav', {}, tab('live', 'Live call'), tab('history', 'History')), h('div.right', {}, themeButton(),
       h('button.quiet', { onclick: async () => { if (leave && !leave()) return; leave = null; await api('/api/session', { method: 'DELETE' }).catch(() => {}); location.hash = ''; signIn() } }, 'Sign out'))),
