@@ -119,7 +119,7 @@ export class Listener {
     if (phone) { this.streams.forEach(s => s.getTracks().forEach(t => t.stop())); this.streams = []; this.ctx?.close().catch(() => {}); this.ctx = undefined; this.hooks.level(0) }
     else this.boot(true)
     this.hooks.status(''); this.hooks.engine('browser')
-    this.hooks.switched(`The speech model could not load, so your browser’s speech service is writing down the call instead.${this.shareSound ? ' It hears only your microphone, not the other tab.' : ''} Words said before this message were not written down.`)
+    this.hooks.switched(`The speech model could not load, so your browser’s maker (Google, Apple or Microsoft) is turning the sound into text instead.${this.shareSound ? ' It hears only your microphone, not the other tab.' : ''} Words said before this message were not written down.`)
     try { this.browser() } catch { this.hooks.fail(neither) }
   }
 
