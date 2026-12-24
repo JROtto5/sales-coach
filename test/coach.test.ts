@@ -56,3 +56,8 @@ test('an objection said in two breaths is one signal, and a question back is cre
   c[3].text = 'It is worth it.'
   assert.ok(summarize(c, 22).better.some(b => b.title.startsWith('Ask before')))
 })
+test('lengths of time read as words', () => {
+  const c = [t(1, 'you', 0, 75, 'What do you use today? ' + 'It saves time every day. '.repeat(8))]
+  const why = summarize(c, 75).better.map(b => b.why).join(' ')
+  assert.match(why, /1 minute 15 seconds/); assert.doesNotMatch(why, /1:15 minutes/)
+})

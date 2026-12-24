@@ -221,8 +221,8 @@ function statBody(s: Stats) {
     cell('Questions', String(s.questions), `${s.openQuestions} open`), cell('Fillers', String(s.fillers), s.fillerTop[0] ? `mostly “${s.fillerTop[0][0]}”` : 'um, you know …', s.fillersPerMin > 4 && s.fillers > 2),
     cell('Longest talk', clock(s.longest), 'without a break', s.longest >= 45))]
 }
-function signalBody(s: Stats) {
-  return [h('h2', {}, 'Objections and next steps'), ...(s.signals.length ? s.signals.slice().reverse().map(x => h(`div.sig.${x.kind}`, {}, h('span.tag', {}, x.topic), h('q', {}, x.quote), h('small', {}, clock(x.at)))) : [h('p.none', {}, 'None heard yet.')])]
+function signalBody(s: Stats, over = false) {
+  return [h('h2', {}, 'Objections and next steps'), ...(s.signals.length ? s.signals.slice().reverse().map(x => h(`div.sig.${x.kind}`, {}, h('span.tag', {}, x.topic), h('q', {}, x.quote), h('small', {}, clock(x.at)))) : [h('p.none', {}, over ? 'None heard.' : 'None heard yet.')])]
 }
 
 // ---------------------------------------------------------------- after the call
@@ -235,8 +235,8 @@ function report(c: Saved, top: Kid) {
     sum.better.length > 0 && h('section', {}, h('h2', {}, '3 things to do better'), h('ol.better', {}, ...sum.better.map(t => h('li.panel', {}, h('h3', {}, t.title), h('p', {}, t.why), h('p.how', {}, t.how))))),
     h('div.two', {}, sum.well.length > 0 && h('section.panel', {}, h('h2', {}, 'What went well'), h('ul.well', {}, ...sum.well.map(w => h('li', {}, w)))),
       sum.parts.length > 0 && h('section.panel', {}, h('h2', {}, 'How the score adds up'), ...sum.parts.map(p => h('div.part', {}, h('span', {}, p.label), h('b', {}, `${p.points} of ${p.max}`), h('div.track', { 'aria-hidden': 'true' }, h('i', { style: `width:${100 * p.points / p.max}%` })), h('small', {}, p.detail))))),
-    h('section.panel', {}, ...signalBody(stats)),
-    h('details.panel', {}, h('summary', {}, `Transcript, ${c.turns.length} turns`), h('div.turns', {}, ...c.turns.map((t, i) => { const r = turnRow(t); r.className = `turn ${t.who}${c.turns[i - 1]?.who === t.who ? ' same' : ''}`; return r }))),
+    h('section.panel', {}, ...signalBody(stats, true)),
+    h('details.panel', {}, h('summary', {}, `Transcript, ${c.turns.length} ${c.turns.length === 1 ? 'line' : 'lines'}`), h('div.turns', {}, ...c.turns.map((t, i) => { const r = turnRow(t); r.className = `turn ${t.who}${c.turns[i - 1]?.who === t.who ? ' same' : ''}`; return r }))),
     h('p.foot', {}, 'The coach follows fixed rules, not an AI model, so the same call always gets the same score.'))
 }
 async function save(c: Saved) {

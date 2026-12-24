@@ -18,8 +18,8 @@ export interface Summary { score: number | null; parts: Part[]; better: Tip[]; w
 const LONG_TURN = 45          // seconds of you talking without a break
 const wordsOf = (t: string) => t.toLowerCase().replace(/[’]/g, "'").match(/[a-z0-9']+/g) ?? []
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
-const secs = (s: number) => s < 60 ? `${Math.round(s)} seconds` : `${mmss(s)} minutes`
 const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
+const secs = (s: number) => { s = Math.round(s); return s < 60 ? plural(s, 'second') : [plural(Math.floor(s / 60), 'minute'), ...(s % 60 ? [plural(s % 60, 'second')] : [])].join(' ') }
 
 export function findFillers(text: string): string[] {
   const w = wordsOf(text), out: string[] = []
@@ -155,7 +155,7 @@ export function summarize(turns: Turn[], duration: number): Summary {
   }
   const target = Math.max(2, Math.round(mins * .8))
   add('questions', 'Questions', 20, (Math.min(s.questions, target) / target) * .6 + (Math.min(s.openQuestions, Math.ceil(target / 2)) / Math.ceil(target / 2)) * .4, `${plural(s.questions, 'question')}, ${s.openQuestions} open`,
-    { title: 'Ask more open questions', why: `${plural(s.questions, 'question')} in ${secs(s.duration)}, and ${s.openQuestions} of them open.`, how: 'Write three questions that start with “what” or “how” before you dial.' }, `You asked ${plural(s.questions, 'question')}, ${s.openQuestions} of them open.`)
+    { title: 'Ask more open questions', why: `${plural(s.questions, 'question')} in ${secs(s.duration)}. Open ones: ${s.openQuestions}.`, how: 'Write three questions that start with “what” or “how” before you dial.' }, `You asked ${plural(s.questions, 'question')}, ${s.openQuestions} of them open.`)
   add('fillers', 'Filler words', 15, 1 - (s.fillersPerMin - 2) / 8, `${s.fillers} in all, ${s.fillersPerMin.toFixed(1)} for each minute you spoke`,
     { title: 'Trade fillers for a pause', why: `${plural(s.fillers, 'filler')}: ${s.fillerTop.map(([w, n]) => `“${w}” ${n}×`).join(', ')}.`, how: 'When you feel one coming, close your mouth for a second. It sounds sure, not slow.' }, `Clean speech: ${plural(s.fillers, 'filler word')}.`)
   if (s.wpm !== null) add('pace', 'Pace', 15, s.wpm > 170 ? 1 - (s.wpm - 170) / 70 : s.wpm < 115 ? 1 - (115 - s.wpm) / 60 : 1, `${s.wpm} words a minute`,
