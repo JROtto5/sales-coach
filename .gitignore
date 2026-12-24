@@ -1,0 +1,10 @@
+node_modules
+dist
+.env*
+.vercel
+*.wav
+desktop/out
+public/ort/
+.prove.mjs
+.ws.mjs
+.ws2.mjs

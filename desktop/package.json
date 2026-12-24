@@ -1,0 +1,8 @@
+{
+  "name": "sales-coach-mac",
+  "productName": "Sales Coach",
+  "version": "1.0.0",
+  "private": true,
+  "main": "main.cjs",
+  "devDependencies": { "@electron/packager": "^20.0.0", "electron": "^45.8.2", "playwright": "^1.60.0" }
+}

@@ -1,0 +1,48 @@
+name: Mac app
+on:
+  workflow_dispatch:
+  push: { tags: ['mac-v*'] }
+permissions: { contents: write }
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm ci
+      - name: Icon
+        run: |
+          mkdir i.iconset
+          for s in 16 32 128 256 512; do sips -z $s $s icon.png --out i.iconset/icon_${s}x${s}.png >/dev/null; d=$((s*2)); sips -z $d $d icon.png --out i.iconset/icon_${s}x${s}@2x.png >/dev/null; done
+          iconutil -c icns i.iconset -o icon.icns
+      - run: node build.mjs
+      - name: Seal (no Apple certificate) and zip
+        run: |
+          for a in arm64 x64; do
+            codesign --force --deep --sign - "out/Sales Coach-darwin-$a/Sales Coach.app"
+            codesign --verify --deep --strict "out/Sales Coach-darwin-$a/Sales Coach.app"
+            ditto -c -k --keepParent "out/Sales Coach-darwin-$a/Sales Coach.app" "out/Sales-Coach-mac-$a.zip"
+          done
+          ls -la out/*.zip; sw_vers; uname -m
+      - name: Open it and run a call
+        run: |
+          say -v Samantha -o a.aiff "Hi, this is Mark. Thanks for taking my call today. How does your team handle outbound calls right now?"
+          say -v Daniel -o b.aiff "We have eight people and they make their calls by hand. Honestly, it seems too expensive for us."
+          for f in a b; do afconvert -f WAVE -d LEI16@48000 -c 1 $f.aiff $f.wav; done
+          python3 -c "
+          import wave
+          o=wave.open('call.wav','wb'); o.setnchannels(1); o.setsampwidth(2); o.setframerate(48000)
+          for f in 'abab':
+              w=wave.open(f+'.wav'); o.writeframes(w.readframes(w.getnframes())+bytes(96000))
+          o.writeframes(bytes(480000)); o.close()"
+          node smoke.mjs "out/Sales Coach-darwin-$(uname -m | sed s/x86_64/x64/)/Sales Coach.app/Contents/MacOS/Sales Coach"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mac-proof, path: desktop/mac-*.png }
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release create "$GITHUB_REF_NAME" out/*.zip --title "Sales Coach for Mac" --notes-file NOTES.md
