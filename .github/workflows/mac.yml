@@ -38,6 +38,10 @@ jobs:
           for f in 'abab':
               w=wave.open(f+'.wav'); o.writeframes(w.readframes(w.getnframes())+bytes(96000))
           o.writeframes(bytes(480000)); o.close()"
+          # Nobody can click the microphone question on this throwaway test machine, so answer it ahead of time. Test only: real Macs still ask.
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+            sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES ('kTCCServiceMicrophone','com.jrotto5.salescoach',0,2,4,1,'UNUSED',0);" || true
+          done
           node smoke.mjs "out/Sales Coach-darwin-$(uname -m | sed s/x86_64/x64/)/Sales Coach.app/Contents/MacOS/Sales Coach"
       - uses: actions/upload-artifact@v4
         if: always()

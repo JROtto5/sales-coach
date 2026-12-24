@@ -12,3 +12,4 @@ public/ort/
 .fake.mjs
 .ws*.mjs
 .tab.mjs
+.shots.mjs

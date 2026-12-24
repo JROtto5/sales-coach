@@ -161,7 +161,7 @@ export function summarize(turns: Turn[], duration: number): Summary {
   if (s.wpm !== null) add('pace', 'Pace', 15, s.wpm > 170 ? 1 - (s.wpm - 170) / 70 : s.wpm < 115 ? 1 - (115 - s.wpm) / 60 : 1, `${s.wpm} words a minute`,
     s.wpm > 170 ? { title: 'Slow down', why: `You averaged ${s.wpm} words a minute. 120 to 170 is easier to follow.`, how: 'Pause after the price, the date and the benefit. Those are the parts to land.' }
       : { title: 'Bring more energy', why: `You averaged ${s.wpm} words a minute.`, how: 'Stand up for the call. Your pace will lift by itself.' }, `Easy pace: ${s.wpm} words a minute.`)
-  add('longest', 'Longest stretch', 10, 1 - (s.longest - LONG_TURN) / 75, `${secs(s.longest)} without a break`,
+  add('longest', 'Longest stretch', 10, 1 - (s.longest - LONG_TURN + 13) / 75, `${secs(s.longest)} without a break`,
     { title: 'Break up the long stretch', why: `At ${mmss(s.longestAt)} you talked for ${secs(s.longest)} without a break.`, how: 'Split the pitch in three. Check in after each part: “Does that fit how you work?”' }, `No speeches: your longest stretch was ${secs(s.longest)}.`)
   const nexts = s.signals.filter(x => x.kind === 'next')
   add('next', 'Next step', 15, nexts.length ? 1 : 0, nexts.length ? `Heard at ${mmss(nexts[0].at)}` : 'None heard',

@@ -179,7 +179,7 @@ function livePage() {
   async function playSample() {
     sampleCode ??= await import('./sample.ts')
     const { SAMPLE, SAMPLE_LENGTH } = sampleCode, SPEED = 4
-    call = { turns: [], cards: [], soft: new Map(), startedAt: new Date().toISOString(), engine: 'sample' }; lastCard = 0; base = 0; id = 1; keys.clear(); sample = 1; run(true); intro()
+    call = { turns: [], cards: [], soft: new Map(), startedAt: new Date().toISOString(), engine: 'sample' }; lastCard = 0; base = 0; id = 1; keys.clear(); sample = 1; run(true); intro(); note.textContent = 'Sample call. Nothing is being recorded.'
     const t0 = performance.now(), step = () => {
       if (!sample) return
       base = (performance.now() - t0) / 1000 * SPEED
