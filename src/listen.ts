@@ -81,13 +81,14 @@ export class Listener {
     // A download that stops moving counts as a model that cannot load.
     const alive = () => { clearTimeout(this.stall); if (!voiceOnly) this.stall = window.setTimeout(() => { if (w === this.worker) this.broke(voiceOnly, 'nothing arrived for a minute') }, 60000) }
     const first = !hadModel()
-    const getting = (mb = '') => this.hooks.status(first ? `Getting ready: about a minute, only the first time${mb}. You can start talking; your words show up when it is ready.` : `Getting the speech model ready${mb}`)
+    const getting = (mb = '') => this.hooks.status(this.off ? `Getting ready: your words are written down as soon as it is${mb}. Please keep this page open.`
+      : first ? `Getting ready: about a minute, only the first time${mb}. You can start talking; your words show up when it is ready.` : `Getting the speech model ready${mb}`)
     if (!voiceOnly) getting()
     alive()
     w.onmessage = ({ data: m }) => {
       if (w !== this.worker) return
       if (m.t === 'progress') alive()
-      if (m.t === 'progress' && !voiceOnly) getting(` (${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB)`)
+      if (m.t === 'progress' && !voiceOnly) getting(m.total > 5e7 ? ` (${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB)` : '')   // small files come first, so the early total is not the real one
       else if (m.t === 'ready') { clearTimeout(this.stall); this.ready = true; for (const p of this.pending) this.send(p); this.pending = []; if (!voiceOnly) { keptModel(); this.hooks.status('') } }
       else if (m.t === 'interim' || m.t === 'final') this.hooks.heard({ key: `p${m.key}`, who: this.manual ?? m.who, text: m.text, start: m.start + this.base, end: m.end + this.base, final: m.t === 'final' })
       else if (m.t === 'drop') this.hooks.drop(`p${m.key}`)
