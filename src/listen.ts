@@ -2,6 +2,7 @@
 //  - "browser": the browser's own speech service (Chrome, Edge, Safari). Starts at once.
 //  - "private": a speech model that runs on this computer. One download, then no sound leaves the machine.
 import type { Who } from './coach.ts'
+import { fuller } from './words.ts'
 
 export type Engine = 'browser' | 'private'
 export interface Heard { key: string; who: Who; text: string; start: number; end: number; final: boolean }
@@ -95,8 +96,7 @@ export class Listener {
         const res = e.results[i]; let text: string = res[0].transcript.trim(); if (!text) continue
         if (from < 0) from = Math.max(0, this.now() - .6)
         if (!res.isFinal) { soft += (soft ? ' ' : '') + text; seen = this.now(); continue }
-        // Now and then the final text loses most of a sentence that was already on screen. Keep the fuller one.
-        if (i === e.results.length - 1 && count(text) < count(best) * .6) text = best
+        if (i === e.results.length - 1) text = fuller(best, text)
         const end = Math.max(from + .4, seen > from ? seen : this.now() - .3), key = base + id++
         this.hooks.heard({ key, who: this.manual ?? this.guess, text: text[0].toUpperCase() + text.slice(1), start: from, end, final: true })
         if (this.manual === null) this.askWho(key, from, end)
