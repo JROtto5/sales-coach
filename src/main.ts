@@ -92,6 +92,7 @@ function livePage() {
   const card = h('section.now.lit', { 'aria-live': 'polite' }), stats = h('section.panel.stats'), signals = h('section.panel.signals'), earlier = h('section.earlier')
 
   function hint() {
+    note.classList.remove('getting')
     note.textContent = share && inApp ? 'You are the microphone. They are the sound your Mac plays. Wear a headset for the cleanest split.'
       : share ? 'Press Start, then pick the tab with your call and leave “Also share tab audio” on. Wear a headset for the cleanest split.'
       : engine === 'browser' ? 'Your browser’s maker (Google, Apple or Microsoft) turns the sound into text.' : 'Sound stays on this computer. The first start downloads about 75 MB.'
@@ -162,7 +163,7 @@ function livePage() {
       heard, drop: k => { const t = call?.soft.get(k); if (t) { call!.soft.delete(k); draw() } },
       relabel: (k, w) => { const t = keys.get(k); if (t && ear?.manual === null) { t.who = w; draw(); paint() } },
       level: v => meter.style.transform = `scaleX(${Math.min(1, v * 9).toFixed(2)})`,
-      status: s => note.textContent = s, engine: e => { if (call) call.engine = e; const tapOnly = phone && e === 'browser'; auto.hidden = tapOnly; pick(tapOnly ? 'you' : null); if (e === 'private' && engine === 'browser' && !share) toast('The browser’s speech service did not answer, so I am listening on this computer instead.') },
+      status: s => { note.textContent = s; note.classList.toggle('getting', s.startsWith('Getting ready')) }, engine: e => { if (call) call.engine = e; const tapOnly = phone && e === 'browser'; auto.hidden = tapOnly; pick(tapOnly ? 'you' : null); if (e === 'private' && engine === 'browser' && !share) toast('The browser’s speech service did not answer, so I am listening on this computer instead.') },
       switched: m => { call?.soft.forEach(t => call!.turns.push(t)); call?.soft.clear(); draw(); toast(m, undefined, true) },   // keep the words already on screen
       fail: m => { ear?.abandon(); const had = call!.turns.length; if (had) finish(); else { stopAll(); call = null; run(false); hint() } toast(m, undefined, true) },
     })

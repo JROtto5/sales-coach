@@ -18,6 +18,9 @@ export const inApp = navigator.userAgent.includes('SalesCoachMac')
 export const hasBrowserSpeech = !!Rec && !inApp
 export const canShareSound = !!navigator.mediaDevices?.getDisplayMedia && !phone
 const online = () => navigator.onLine
+// Remembered once the model has loaded here, so the "first time" line shows only the first time.
+const hadModel = () => { try { return !!localStorage.getItem('sc-model') } catch { return false } }
+const keptModel = () => { try { localStorage.setItem('sc-model', '1') } catch { /* private window */ } }
 const neither = 'Neither way of writing down words is working. Check your connection, then press Start again.'
 
 export class Listener {
@@ -77,13 +80,15 @@ export class Listener {
     const w = this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
     // A download that stops moving counts as a model that cannot load.
     const alive = () => { clearTimeout(this.stall); if (!voiceOnly) this.stall = window.setTimeout(() => { if (w === this.worker) this.broke(voiceOnly, 'nothing arrived for a minute') }, 60000) }
-    if (!voiceOnly) this.hooks.status('Getting the speech model ready')
+    const first = !hadModel()
+    const getting = (mb = '') => this.hooks.status(first ? `Getting ready: about a minute, only the first time${mb}. You can start talking; your words show up when it is ready.` : `Getting the speech model ready${mb}`)
+    if (!voiceOnly) getting()
     alive()
     w.onmessage = ({ data: m }) => {
       if (w !== this.worker) return
       if (m.t === 'progress') alive()
-      if (m.t === 'progress' && !voiceOnly) this.hooks.status(`Getting the speech model: ${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB, first time only`)
-      else if (m.t === 'ready') { clearTimeout(this.stall); this.ready = true; for (const p of this.pending) this.send(p); this.pending = []; if (!voiceOnly) this.hooks.status('') }
+      if (m.t === 'progress' && !voiceOnly) getting(` (${Math.round(m.loaded / 1e6)} of ${Math.round(m.total / 1e6)} MB)`)
+      else if (m.t === 'ready') { clearTimeout(this.stall); this.ready = true; for (const p of this.pending) this.send(p); this.pending = []; if (!voiceOnly) { keptModel(); this.hooks.status('') } }
       else if (m.t === 'interim' || m.t === 'final') this.hooks.heard({ key: `p${m.key}`, who: this.manual ?? m.who, text: m.text, start: m.start + this.base, end: m.end + this.base, final: m.t === 'final' })
       else if (m.t === 'drop') this.hooks.drop(`p${m.key}`)
       else if (m.t === 'who') this.hooks.relabel(m.id, m.who)
