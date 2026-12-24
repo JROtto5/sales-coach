@@ -1,10 +1,11 @@
 // Two ways to turn talking into text:
-//  - "browser": the browser's own speech service (Chrome, Edge, Safari). Starts at once.
-//  - "private": a speech model that runs on this computer. One download, then no sound leaves the machine.
+//  - "private": a speech model that runs on this computer. One download, then no sound leaves the machine. The default on computers.
+//  - "browser": the browser's own speech service (Chrome, Edge, Safari). Starts at once. The default on phones.
 import type { Who } from './coach.ts'
 import { fuller } from './words.ts'
+import type { Engine } from './engine.ts'
 
-export type Engine = 'browser' | 'private'
+export type { Engine }
 export interface Heard { key: string; who: Who; text: string; start: number; end: number; final: boolean }
 export interface Hooks {
   heard(h: Heard): void; drop(key: string): void; relabel(key: string, who: Who): void

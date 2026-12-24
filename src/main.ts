@@ -1,4 +1,5 @@
 import './style.css'
+import { pickEngine } from './engine.ts'
 import { measure, nextCard, summarize, urgentCard, type Card, type Stats, type Summary, type Turn, type Who } from './coach.ts'
 import { Listener, canShareSound, hasBrowserSpeech, phone, inApp, type Engine, type Heard } from './listen.ts'
 
@@ -75,7 +76,7 @@ let sampleCode: typeof import('./sample.ts') | null = null
 
 function livePage() {
   let call: Live | null = null, ear: Listener | null = null, sample = 0, base = 0, lastCard = 0, tick = 0, id = 1, wake: any, busy = false
-  let engine: Engine = !hasBrowserSpeech ? 'private' : store.get('sc-engine') === 'private' ? 'private' : 'browser', share = false
+  let engine: Engine = pickEngine(store.get('sc-engine'), { browserSpeech: hasBrowserSpeech, phone }), share = false
   const keys = new Map<string, Turn>()
 
   const list = h('div.turns', { 'aria-live': 'off' }), empty = h('div.empty')
